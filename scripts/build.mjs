@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const read = path => fs.readFileSync(path,'utf8');
+fs.mkdirSync('dist/server',{recursive:true});fs.mkdirSync('dist/.openai',{recursive:true});
+execFileSync('python',['scripts/package_source.py']);
+const models=read('models/exported.json');
+const assets=JSON.stringify({html:read('web/index.html'),js:read('web/app.js'),zip:fs.readFileSync('work/keycheck.zip').toString('base64')});
+const inference=read('server/inference.mjs');
+const handler=read('server/handler.mjs').replace("import {checkPassword} from './inference.mjs';",'');
+fs.writeFileSync('dist/server/index.js',`${inference}\n${handler}\nconst models=${models};\nconst assets=${assets};\nexport default {fetch(request){return handle(request,assets,models)}};\n`);
+fs.copyFileSync('.openai/hosting.json','dist/.openai/hosting.json');
+console.log('Built server with original model parameters and downloadable Python app.');
